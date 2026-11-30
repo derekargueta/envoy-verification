@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+: "${TLA2TOOLS_JAR:?Set TLA2TOOLS_JAR to the absolute path to tla2tools.jar}"
+cd "$(dirname "$0")/.."
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+
+for proof in lean/*.lean; do
+    lean "$proof"
+    printf 'Lean passed %s\n' "$proof"
+done
+
+run_tlc() {
+    java -XX:+UseParallelGC -cp "$TLA2TOOLS_JAR" tlc2.TLC -workers 1 \
+        -metadir "$scratch/$2" -config "tla/$2.cfg" "tla/$1.tla"
+}
+
+check() {
+    module=$1
+    negative_config=$2
+    rejected_invariant=$3
+    run_tlc "$module" "$module" > "$scratch/positive.log" 2>&1 || {
+        cat "$scratch/positive.log"
+        return 1
+    }
+    grep 'distinct states found' "$scratch/positive.log"
+
+    code=0
+    run_tlc "$module" "$negative_config" > "$scratch/negative.log" 2>&1 || code=$?
+    if [ "$code" -ne 12 ] ||
+        ! grep -Fq "Invariant $rejected_invariant is violated." "$scratch/negative.log"; then
+        cat "$scratch/negative.log"
+        return 1
+    fi
+    printf 'Expected counterexample for %s: %s\n' "$negative_config" "$rejected_invariant"
+}
+
+check LuaDynamicMetadata EagerInsert RejectedWriteIsAtomic
+check LuaRouteMetadata ExplicitFallback ExplicitNamespaceIsExact
+check LuaHistogramUnit WrongHistogramDefault OmittedUsesUnspecified

@@ -36,4 +36,33 @@ theorem successful_write (value : Value) :
   exact ⟨fun name different => if_neg different, fun slot different => if_neg different⟩
 
 end
+
+structure Attempt (Namespace Key Value : Type) where
+  ns : Namespace
+  key : Key
+  converted : Option Value
+  iterating : Bool
+
+section
+variable {Namespace Key Value : Type} [DecidableEq Namespace] [DecidableEq Key]
+
+def applyAttempt (metadata : Metadata Namespace Key Value)
+    (attempt : Attempt Namespace Key Value) : Metadata Namespace Key Value :=
+  setField metadata attempt.ns attempt.key attempt.converted attempt.iterating
+
+def commits (attempt : Attempt Namespace Key Value) : Bool :=
+  !attempt.iterating && attempt.converted.isSome
+
+theorem erase_rejected_attempts (attempts : List (Attempt Namespace Key Value))
+    (initial : Metadata Namespace Key Value) :
+    attempts.foldl applyAttempt initial =
+      (attempts.filter commits).foldl applyAttempt initial := by
+  induction attempts generalizing initial with
+  | nil => rfl
+  | cons attempt rest ih =>
+    obtain ⟨ns, key, converted, iterating⟩ := attempt
+    cases iterating <;> cases converted <;>
+      simp [List.foldl, List.filter, commits, applyAttempt, setField, ih]
+
+end
 end EnvoyVerification.LuaDynamicMetadata
