@@ -62,3 +62,15 @@ Envoy's [scheduler interface](https://github.com/envoyproxy/envoy/blob/70a60076a
 While reservations remain live, the sequence selected from the heap equals the sequence delivered to callers followed by the pending queue. Lean proves this for every finite sequence of successful operations from an empty history, including repeated selections of the same host. TLC checks two hosts and up to five successful heap selections (321 states). A mutation that records a second heap selection when consuming a reservation violates the invariant after one peek and one pick.
 
 Lean separately proves that the queue scan skips any expired prefix, returns the first live host with the exact remaining suffix, and signals fallback when every reservation has expired. Host liveness is an input to this scan. The heap selection itself is abstract, so this proof covers reservation bookkeeping without modeling weights or floating-point deadlines. Envoy's [scheduler tests](https://github.com/envoyproxy/envoy/blob/70a60076aaa1fb8eb9444c45ee3ad5e5fb740193/test/common/upstream/edf_scheduler_test.cc#L137-L180) exercise expiry and consecutive peeks in C++.
+
+## EDF queue ordering
+
+Envoy's [EDF heap entry comparator](https://github.com/envoyproxy/envoy/blob/70a60076aaa1fb8eb9444c45ee3ad5e5fb740193/source/common/upstream/edf_scheduler.h#L201-L214) gives priority to the earliest deadline, then the lowest insertion counter. Lean proves irreflexivity, transitivity, comparability of distinct key pairs, and FIFO priority for equal deadlines while insertion counters preserve arrival order. The model represents finite deadline comparisons by natural-number ranks. It assumes comparable deadlines and covers the ordering of stored keys. Deadline arithmetic, counter rollover during assignment, and equal-key entries with different host identities are outside the claim.
+
+TLC starts from all 512 subsets of nine possible keys and checks every subsequent pop. Every nonempty queue has an eligible winner. TLC explores 1,023 states and detects a reversed tie-breaker. To check the connection to the implementation, run the following with a local Envoy checkout containing the pinned revision:
+
+```sh
+python3 scripts/check-edf-comparator.py /path/to/envoy
+```
+
+The script compiles the pinned C++ entry definition and checks its pop order in a standard priority queue for all 720 permutations of six entries. The fixture includes equal deadlines and insertion counts on both sides of the unsigned 64-bit high bit.
