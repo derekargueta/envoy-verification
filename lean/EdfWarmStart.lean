@@ -43,4 +43,37 @@ theorem strict_quota_counts_events (target total event : Nat) (positive : 0 < ta
   rw [Nat.le_div_iff_mul_le nonempty]
   omega
 
+-- Sum the strict per-host quotas using the same divisor for every host.
+private def quotaSum (p total : Nat) (weights : List Nat) : Nat :=
+  (weights.map (fun w => (p * w - 1) / total)).sum
+
+private theorem scaled_quota_bounds (p total : Nat) (weights : List Nat)
+    (hp : 0 < p) (ht : 0 < total) (hw : ∀ w ∈ weights, 0 < w) :
+    quotaSum p total weights * total + weights.length ≤ p * weights.sum ∧
+    p * weights.sum ≤ (quotaSum p total weights + weights.length) * total := by
+  induction weights with
+  | nil => simp [quotaSum]
+  | cons w ws ih =>
+    have bounds := strict_quota_brackets (p * w) total
+      (Nat.mul_pos hp (hw w (by simp))) ht
+    have tails := ih (fun v hv => hw v (by simp [hv]))
+    simp only [Nat.add_mul, Nat.one_mul] at bounds tails
+    simp only [quotaSum, List.map_cons, List.sum_cons, List.length_cons, Nat.add_mul,
+      Nat.mul_add, Nat.succ_mul] at *
+    omega
+
+theorem weighted_correction_bound (weights : List Nat) (p : Nat)
+    (hp : 0 < p) (ht : 0 < weights.sum) (hw : ∀ w ∈ weights, 0 < w) :
+    let skipped := (weights.map (fun w => (p * w - 1) / weights.sum)).sum
+    1 ≤ p - skipped ∧ p - skipped ≤ weights.length := by
+  have bounds := scaled_quota_bounds p weights.sum weights hp ht hw
+  have lengthPos : 0 < weights.length := by
+    cases weights <;> simp_all
+  have strict : quotaSum p weights.sum weights * weights.sum < p * weights.sum := by omega
+  have lower := Nat.lt_of_mul_lt_mul_right strict
+  have upper := Nat.le_of_mul_le_mul_right bounds.2 ht
+  unfold quotaSum at lower upper
+  dsimp
+  omega
+
 end EnvoyVerification.EdfWarmStart

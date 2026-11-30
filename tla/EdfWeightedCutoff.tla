@@ -37,6 +37,9 @@ Compare ==
 
 Next == ((CatchUp \/ FinishWarmStart \/ Compare) /\ UNCHANGED <<w,p>>) \/ UNCHANGED vars
 Spec == Init /\ [][Next]_vars
+ResidualBound ==
+  LET skipped == Quota(1) + Quota(2) + Quota(3)
+  IN p > 0 => skipped < p /\ p <= skipped + 3
 WithinBudget == Count(fast) <= p + observed
 SameDeadline ==
   (Count(fast) = Count(slow) /\ Count(slow) >= p) =>
