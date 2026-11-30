@@ -46,3 +46,4 @@ check EdfPrepick DoubleSelect ConservesOrder
 check EdfOrdering ReverseTie FirstOnTie
 check EdfWarmStart OmitResidual MatchesCycle
 check EdfWeightedCutoff ExtraRound WithinBudget
+check CounterLatch SplitLatch Conservation

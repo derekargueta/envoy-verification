@@ -88,3 +88,11 @@ python3 scripts/check-edf-warm-start.py /path/to/envoy
 ```
 
 The mathematical models use exact arithmetic. Envoy snapshots perturbed floating-point weights, corrects rounded floor estimates, and uses the original weight callback for residual picks. The C++ fixtures sample that implementation. A general floating-point error bound remains open.
+
+## Counter latching under concurrent updates
+
+Envoy's [counter interface](https://github.com/envoyproxy/envoy/blob/70a60076aaa1fb8eb9444c45ee3ad5e5fb740193/envoy/stats/stats.h#L138-L149) exposes cumulative and periodic counts. In [CounterImpl](https://github.com/envoyproxy/envoy/blob/70a60076aaa1fb8eb9444c45ee3ad5e5fb740193/source/common/stats/allocator.cc#L152-L166), an add updates the cumulative count and then the pending count with separate atomic operations. A latch exchanges the pending count with zero. A reset clears the cumulative count.
+
+The invariant tracks each issued amount in one of three places: the sum of completed latch returns, pending credit, or the portion of adds between the two atomic updates. A concurrent latch may return before an add reaches its pending update. Lean proves conservation after every finite sequence of modeled operations modulo 2⁶⁴. When pending and in-flight credit are both zero, the sum returned by latches equals the issued amount modulo 2⁶⁴. Reset can interleave at any step. The Lean credit transition permits any word transfer from in-flight to pending, a superset of the transfers chosen by real producers.
+
+TLC models each of two producers separately, using increments of one or two and two-bit counters so that wraparound occurs in short executions. The negative control splits the atomic exchange into a load and a later clear. TLC finds an interleaving that loses credit when a producer updates the pending count between those steps. The correspondence to C++ is by inspection of the integer atomics. The model omits the independent used flag, counter lifetime, and sink delivery after the latch returns.
