@@ -51,3 +51,4 @@ check GaugeImport UnmaskedGauge ChildOnly
 check GaugeAdjust SplitAdjust OnlyEndpoints
 check RestartCounter OverwriteCounter Balanced
 check GaugeCleanup ClearRetained CleanupResult
+check StatNameSpans SingleAsSymbol RoundTrip
