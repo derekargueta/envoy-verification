@@ -30,7 +30,9 @@ check() {
     code=0
     run_tlc "$module" "$negative_config" > "$scratch/negative.log" 2>&1 || code=$?
     if [ "$code" -ne 12 ] ||
-        ! grep -Fq "Invariant $rejected_invariant is violated." "$scratch/negative.log"; then
+        ! grep -Fxq -e "Error: Invariant $rejected_invariant is violated." \
+            -e "Error: Invariant $rejected_invariant is violated by the initial state:" \
+            "$scratch/negative.log"; then
         cat "$scratch/negative.log"
         return 1
     fi
@@ -42,3 +44,5 @@ check LuaRouteMetadata ExplicitFallback ExplicitNamespaceIsExact
 check LuaHistogramUnit WrongHistogramDefault OmittedUsesUnspecified
 check EdfPrepick DoubleSelect ConservesOrder
 check EdfOrdering ReverseTie FirstOnTie
+check EdfWarmStart OmitResidual MatchesCycle
+check EdfWeightedCutoff ExtraRound WithinBudget
