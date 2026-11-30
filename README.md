@@ -54,3 +54,11 @@ TLA2TOOLS_JAR=/path/to/tla2tools.jar ./scripts/check.sh
 ```
 
 The runner checks all Lean files and requires each TLC negative control to fail on its named invariant.
+
+## EDF scheduler peeks and picks
+
+Envoy's [scheduler interface](https://github.com/envoyproxy/envoy/blob/70a60076aaa1fb8eb9444c45ee3ad5e5fb740193/envoy/upstream/scheduler.h#L15-L34) lets callers peek several hosts ahead. In the [EDF implementation](https://github.com/envoyproxy/envoy/blob/70a60076aaa1fb8eb9444c45ee3ad5e5fb740193/source/common/upstream/edf_scheduler.h#L33-L58), a peek advances the heap and queues the selected host. A pick first scans the queue for a live reservation. Returning that host consumes one reservation without advancing the heap again.
+
+While reservations remain live, the sequence selected from the heap equals the sequence delivered to callers followed by the pending queue. Lean proves this for every finite sequence of successful operations from an empty history, including repeated selections of the same host. TLC checks two hosts and up to five successful heap selections (321 states). A mutation that records a second heap selection when consuming a reservation violates the invariant after one peek and one pick.
+
+Lean separately proves that the queue scan skips any expired prefix, returns the first live host with the exact remaining suffix, and signals fallback when every reservation has expired. Host liveness is an input to this scan. The heap selection itself is abstract, so this proof covers reservation bookkeeping without modeling weights or floating-point deadlines. Envoy's [scheduler tests](https://github.com/envoyproxy/envoy/blob/70a60076aaa1fb8eb9444c45ee3ad5e5fb740193/test/common/upstream/edf_scheduler_test.cc#L137-L180) exercise expiry and consecutive peeks in C++.

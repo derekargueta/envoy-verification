@@ -40,3 +40,4 @@ check() {
 check LuaDynamicMetadata EagerInsert RejectedWriteIsAtomic
 check LuaRouteMetadata ExplicitFallback ExplicitNamespaceIsExact
 check LuaHistogramUnit WrongHistogramDefault OmittedUsesUnspecified
+check EdfPrepick DoubleSelect ConservesOrder
