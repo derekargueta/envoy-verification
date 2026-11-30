@@ -48,3 +48,4 @@ check EdfWarmStart OmitResidual MatchesCycle
 check EdfWeightedCutoff ExtraRound WithinBudget
 check CounterLatch SplitLatch Conservation
 check GaugeImport UnmaskedGauge ChildOnly
+check GaugeAdjust SplitAdjust OnlyEndpoints
