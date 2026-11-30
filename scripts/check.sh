@@ -49,3 +49,4 @@ check EdfWeightedCutoff ExtraRound WithinBudget
 check CounterLatch SplitLatch Conservation
 check GaugeImport UnmaskedGauge ChildOnly
 check GaugeAdjust SplitAdjust OnlyEndpoints
+check RestartCounter OverwriteCounter Balanced
