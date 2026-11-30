@@ -24,7 +24,7 @@ java -cp "$TLA2TOOLS_JAR" tlc2.TLC -workers 1 \
   -config tla/LuaDynamicMetadata.cfg tla/LuaDynamicMetadata.tla
 ```
 
-Set `TLA2TOOLS_JAR` to the downloaded jar. Lean checks the write properties for arbitrary namespace, key, and value types with decidable equality on namespaces and keys. It also proves that removing every rejected attempt from a sequence leaves the final metadata unchanged. TLC explores two namespaces, two keys, and two values. The positive configuration reached 730 distinct states with all invariants holding.
+Set `TLA2TOOLS_JAR` to the downloaded jar. Lean checks the write properties for arbitrary namespace, key, and value types with decidable equality on namespaces and keys. It also proves that removing every rejected attempt from a sequence leaves the final metadata unchanged, the last successful write to a field wins, and successful writes to distinct fields commute. TLC explores two namespaces, two keys, and two values. The positive configuration reached 730 distinct states with all invariants holding.
 
 The negative control moves namespace creation before conversion:
 
