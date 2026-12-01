@@ -28,4 +28,13 @@ theorem sampled_read (child parent : Word) (flag : Bool) :
       read ⟨child, parent, flag⟩ := by
   cases flag <;> by_cases zero : parent = 0 <;> simp [read, zero]
 
+-- Characterize the observable change against upstream, including uint64 wrap.
+theorem differs_from_upstream_iff (s : Gauge) :
+    read s ≠ s.child + s.parent ↔ s.neverImport = true ∧ s.parent ≠ 0 := by
+  cases s with
+  | mk child parent flag =>
+    cases flag
+    · simp [read]
+    · simp [read, eq_comm (a := child) (b := child + parent), BitVec.add_right_eq_self]
+
 end EnvoyVerification.GaugeImport
