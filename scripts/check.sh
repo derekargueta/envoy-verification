@@ -55,3 +55,4 @@ check StatNameSpans SingleAsSymbol RoundTrip
 check LuaTimestamp FloorMillis ConsistentResolution
 check LuaRouteSetup StickyMissingRoute CurrentSetup
 check LuaVmCount ChargeReuse Balanced
+check LuaStatsMutation MutateBeforeReject RejectedIsAtomic
