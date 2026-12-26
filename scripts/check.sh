@@ -72,3 +72,4 @@ check HistogramSettings StopAtMissingHistogramField PerFieldPrecedence
 check OtelHistogramMerge OmitOverflowMerge CountAgrees
 check OtelRequestBatch LateOtelBatchFlush RequestBound
 check OtelTimestamps AdvanceTimeBeforeFlush WindowMatches
+check OtelResourceRegistry OmitResourceAttributeSort UniqueResourceIds
