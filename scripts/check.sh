@@ -67,3 +67,5 @@ check LowerBoundBackoff ExtendOddJitterWindow IntegerWindow
 check CompiledStringMap SkipEmptyStringBucket LookupAgrees
 check InlineMap ConfuseDefaultWithMissing SizeAgrees
 check MetricCatalog LeaveStaleSinkEntry SinkMembership
+check HistogramBuckets OverlapBoundary Conservation
+check HistogramSettings StopAtMissingHistogramField PerFieldPrecedence
