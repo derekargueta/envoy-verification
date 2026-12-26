@@ -69,3 +69,4 @@ check InlineMap ConfuseDefaultWithMissing SizeAgrees
 check MetricCatalog LeaveStaleSinkEntry SinkMembership
 check HistogramBuckets OverlapBoundary Conservation
 check HistogramSettings StopAtMissingHistogramField PerFieldPrecedence
+check OtelHistogramMerge OmitOverflowMerge CountAgrees
