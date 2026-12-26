@@ -60,3 +60,5 @@ check RecentLookups EvictNewest AgreesWithRecency
 check HistogramTimespan RoundUpMicros SamplesMatchUnit
 check CustomStatNamespace StripLastNamespace OnlyFirstComponent
 check DeferredStats SkipWarmInitialization WarmCreationPreservesStats
+check ExponentialBackoff StrictBackoffLimit WindowMatches
+check ClosedInterval IgnoreLowerOffset WithinBounds

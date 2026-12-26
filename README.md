@@ -176,3 +176,17 @@ Envoy splits the stat name at its first dot and removes that first component onl
 ## Deferred stats across configuration reloads
 
 Deferred stats normally initialize on first access. A newly constructed wrapper instead initializes immediately when the shared initialization gauge already records local or inherited setup credit. This preserves an initialized stats block across a same-name reload when the replacement is created before the older wrapper is destroyed. Lean proves the cold and warm constructor decisions and how completed initialization and destruction contribute to the gauge. TLC checks creation, access, destruction, and removal of imported credit across three wrapper slots. Its negative control always defers construction, losing the warm-start guarantee. The model covers completed operations with a shared scope and stable stat identity. Atomic pointer publication and concurrent construction are outside the model. [Pinned wrapper](https://github.com/envoyproxy/envoy/blob/a138a3833ad86bc082689d14d6a6cf9a02369b5f/source/common/stats/deferred_creation.h#L29-L81) · [Upstream tests](https://github.com/envoyproxy/envoy/blob/a138a3833ad86bc082689d14d6a6cf9a02369b5f/test/common/stats/deferred_creation_stats_test.cc)
+
+## Exponential backoff and odd caps
+
+The intended next jitter window is the lesser of twice the current window and the configured cap. Envoy uses division before multiplication to keep the multiplication in range. The strict comparison with half the cap truncates early when an odd cap is reached from its integer half. With base 2, cap 5, and a fixed random word of 4, upstream returns delays 0, 4, 4. Allowing equality yields 0, 0, 4 because the windows are 2, 4, 5. I verified that the pinned header and implementation match the corresponding blobs on upstream main at the revision linked below. [Upstream implementation](https://github.com/envoyproxy/envoy/blob/3354616d0acbf2f9c40654978d1c12bef4be5b10/source/common/common/backoff_strategy.cc#L13-L19) · [Upstream class and limit](https://github.com/envoyproxy/envoy/blob/3354616d0acbf2f9c40654978d1c12bef4be5b10/source/common/common/backoff_strategy.h#L19-L50)
+
+Lean proves the inclusive guard implements capped doubling without 64-bit overflow and characterizes precisely when it differs from the strict guard. TLC checks advancement, reset, and jitter bounds over small bases, caps, and random words. The strict-guard configuration represents the upstream boundary behavior and fails the window invariant. The C++ check below compiles the checkout's actual class declaration and method definitions with stand-in interfaces and a fixed random value. It returns failure on the upstream version and success after the correction.
+
+```sh
+python3 scripts/check-exponential-backoff.py /path/to/envoy
+```
+
+## Closed interval values
+
+Lean verifies integer clamping bounds and idempotence, and proves that reflecting an in-range value is bounded, reverses ordering, and is an involution. TLC checks repeated reflection of all clamped inputs across small signed ranges, including degenerate intervals. Omitting the lower offset breaks the range property. The model describes exact arithmetic with representable intermediates. It abstracts floating-point rounding and the C++ endpoint shortcuts, which agree with the reflection formula in exact arithmetic. [Pinned implementation](https://github.com/envoyproxy/envoy/blob/a138a3833ad86bc082689d14d6a6cf9a02369b5f/source/common/common/interval_value.h#L7-L34)
