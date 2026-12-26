@@ -63,3 +63,4 @@ check DeferredStats SkipWarmInitialization WarmCreationPreservesStats
 check ExponentialBackoff StrictBackoffLimit WindowMatches
 check ClosedInterval IgnoreLowerOffset WithinBounds
 check PersistentMap ReplaceDuplicate LookupAgrees
+check LowerBoundBackoff ExtendOddJitterWindow IntegerWindow
