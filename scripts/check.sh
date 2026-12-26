@@ -73,3 +73,4 @@ check OtelHistogramMerge OmitOverflowMerge CountAgrees
 check OtelRequestBatch LateOtelBatchFlush RequestBound
 check OtelTimestamps AdvanceTimeBeforeFlush WindowMatches
 check OtelResourceRegistry OmitResourceAttributeSort UniqueResourceIds
+check ScaledTimerQueue PushScaledTimerAtFront QueueWorks
