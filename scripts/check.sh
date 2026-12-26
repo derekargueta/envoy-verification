@@ -65,3 +65,4 @@ check ClosedInterval IgnoreLowerOffset WithinBounds
 check PersistentMap ReplaceDuplicate LookupAgrees
 check LowerBoundBackoff ExtendOddJitterWindow IntegerWindow
 check CompiledStringMap SkipEmptyStringBucket LookupAgrees
+check InlineMap ConfuseDefaultWithMissing SizeAgrees
