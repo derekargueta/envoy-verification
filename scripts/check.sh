@@ -58,3 +58,5 @@ check LuaVmCount ChargeReuse Balanced
 check LuaStatsMutation MutateBeforeReject RejectedIsAtomic
 check RecentLookups EvictNewest AgreesWithRecency
 check HistogramTimespan RoundUpMicros SamplesMatchUnit
+check CustomStatNamespace StripLastNamespace OnlyFirstComponent
+check DeferredStats SkipWarmInitialization WarmCreationPreservesStats
