@@ -70,3 +70,4 @@ check MetricCatalog LeaveStaleSinkEntry SinkMembership
 check HistogramBuckets OverlapBoundary Conservation
 check HistogramSettings StopAtMissingHistogramField PerFieldPrecedence
 check OtelHistogramMerge OmitOverflowMerge CountAgrees
+check OtelRequestBatch LateOtelBatchFlush RequestBound
