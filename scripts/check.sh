@@ -88,3 +88,5 @@ check ZoneResidual InclusiveZoneResidualThreshold MatchesTicketTable
 check StatsdBatch SkipStatsdSeparatorBudget BufferedFits
 check TcpStatsdFlush NestTcpStatsdHostLoop GaugeOrder
 check TcpStatsdSlices SkipLargeTcpStatsdReservation SliceBounds
+check StatsdHistogramUnits TruncateScaledStatsdTimer MatchesUnits
+check StatsdHistogramUnits NarrowTcpStatsdRaw MatchesUnits
