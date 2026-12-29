@@ -81,3 +81,4 @@ check PriorityLoad DropPriorityLoadRemainder Conservation
 check PrioritySelection ResetBeforeDegradedPriority MatchesTicketTable
 check PriorityPanic KeepOldPanicFallback OneBudget
 check GradientLimit SkipFinalGradientClamp Bounded
+check MinRttProbe CountStaleProbeSamples MatchesProbe
