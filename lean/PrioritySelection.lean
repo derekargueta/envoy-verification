@@ -72,4 +72,43 @@ theorem degraded_slot_iff (healthy before after : List Nat) (weight hash : Nat) 
   simpa [List.append_assoc, sumAppend] using
     pick_slot_iff (healthy ++ before) after weight (ticket hash) (ticket_bounds hash).1
 
+-- The zone-aware router uses a zero-based residual ticket and tests strict prefix coverage.
+def residual (hasLocal : Bool) (zones : List (Nat × Nat)) : List Nat :=
+  let surplus := zones.map fun (demand, upstream) => upstream - demand
+  if hasLocal then
+    match surplus with
+    | [] => []
+    | _ :: rem => 0 :: rem
+  else surplus
+
+def chooseResidual (capacities : List Nat) (draw : Nat) : Option Nat :=
+  pick capacities (draw % capacities.sum + 1)
+
+theorem residual_skips_local (demand upstream : Nat) (rest : List (Nat × Nat)) :
+    residual true ((demand, upstream) :: rest) =
+      0 :: rest.map (fun (demand, upstream) => upstream - demand) := rfl
+
+theorem residual_category_iff (before after : List Nat) (weight draw : Nat) :
+    chooseResidual (before ++ weight :: after) draw = some before.length ↔
+      before.sum ≤ draw % (before ++ weight :: after).sum ∧
+        draw % (before ++ weight :: after).sum < before.sum + weight := by
+  unfold chooseResidual
+  rw [pick_slot_iff before after weight _ (by omega)]
+  omega
+
+theorem residual_selection_exists (capacities : List Nat) (draw : Nat)
+    (positive : 0 < capacities.sum) : chooseResidual capacities draw ≠ none := by
+  intro missing
+  have bound := Nat.mod_lt draw positive
+  have outside := (pick_none_iff capacities _ (by omega)).mp missing
+  omega
+
+theorem ratio_gate_below_scale {scale upstream demand : Nat}
+    (positive : 0 < scale) (deficit : upstream < demand) :
+    upstream * scale / demand < scale := by
+  have available : 0 < demand := by omega
+  apply (Nat.div_lt_iff_lt_mul available).mpr
+  rw [Nat.mul_comm scale demand]
+  exact Nat.mul_lt_mul_of_pos_right deficit positive
+
 end PrioritySelection

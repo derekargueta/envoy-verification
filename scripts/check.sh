@@ -84,3 +84,4 @@ check GradientLimit SkipFinalGradientClamp Bounded
 check MinRttProbe CountStaleProbeSamples MatchesProbe
 check ConcurrencyAdmission IgnoreConcurrencyCasMismatch WithCapacity
 check LocalityWeight CountExcludedLocalityHosts ExpectedRatio
+check ZoneResidual InclusiveZoneResidualThreshold MatchesTicketTable
