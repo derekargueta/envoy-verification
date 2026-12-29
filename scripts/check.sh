@@ -78,3 +78,4 @@ check OverloadAction ReportLastOverloadTrigger MetricsMatchAction
 check BufferWatermark InclusiveHighWatermark Hysteresis
 check BufferMemoryAccount KeepOldMemoryAccountMembership MembershipMatches
 check PriorityLoad DropPriorityLoadRemainder Conservation
+check PrioritySelection ResetBeforeDegradedPriority MatchesTicketTable
