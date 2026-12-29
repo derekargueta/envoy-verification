@@ -83,3 +83,4 @@ check PriorityPanic KeepOldPanicFallback OneBudget
 check GradientLimit SkipFinalGradientClamp Bounded
 check MinRttProbe CountStaleProbeSamples MatchesProbe
 check ConcurrencyAdmission IgnoreConcurrencyCasMismatch WithCapacity
+check LocalityWeight CountExcludedLocalityHosts ExpectedRatio
