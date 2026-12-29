@@ -76,3 +76,4 @@ check OtelResourceRegistry OmitResourceAttributeSort UniqueResourceIds
 check ScaledTimerQueue PushScaledTimerAtFront QueueWorks
 check OverloadAction ReportLastOverloadTrigger MetricsMatchAction
 check BufferWatermark InclusiveHighWatermark Hysteresis
+check BufferMemoryAccount KeepOldMemoryAccountMembership MembershipMatches
