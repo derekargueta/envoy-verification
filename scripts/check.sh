@@ -93,3 +93,4 @@ check StatsdHistogramUnits NarrowTcpStatsdRaw MatchesUnits
 check StatsdTags KeepShadowedStatsdTag Membership
 check StatsMatcher RejectFastStatsInclusion MatchesCombinedRules
 check StatNameRemoval KeepAdjacentStatNameSpans Canonical
+check DuplicateTagExtraction RememberFailedTagExtractor FirstSuccessful
