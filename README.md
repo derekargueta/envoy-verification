@@ -438,3 +438,11 @@ A report received after a refresh has expired the host starts a new blackout per
 TLC explores serialized reports, refreshes, and time advances across 16 pairs of blackout and expiration durations, including zero and cases where expiry precedes the end of blackout. It compares both the reported weight and the epoch timestamp against an age-based reference. The negative case retains an expired epoch and shows a recovered weight escaping its new blackout period. Concurrent atomic accesses are outside this model.
 
 The pinned source matches the current upstream timestamp methods. A standalone C++ harness compiled those methods and checked 262,144 serialized histories against the reference. All 34 native ORCA weight-manager tests passed.
+
+## Concurrent ORCA reports and weight refreshes
+
+Envoy shares a host's ORCA data across worker threads and the main thread. A valid weight update publishes a weight and two timestamps. The main thread reads that state and may clear the first-report timestamp when a report expires. The upstream methods use separate atomics. A refresh can observe the previous report as expired and then clear the timestamp after publication of a fresh report. The resulting state cannot come from either serial order. [Upstream implementation](https://github.com/envoyproxy/envoy/blob/66f759bb083321b51631ba013822462a462fb602/source/extensions/load_balancing_policies/common/orca_weight_manager.h#L73-L129)
+
+Lean proves that resetting the epoch before publication starts a new epoch and that resetting after publication differs. TLC explores one report and one refresh, with initial states spanning empty, expired, usable, and blackout cases. It requires the final state and refresh result to agree with one serial order. The split-atomics configuration violates this requirement. The proposed fix protects both operations with the same per-host mutex.
+
+A C++ harness compiled the upstream methods with instrumented atomics and confirmed that an overlapping refresh can discard the fresh report's epoch. It also compiled the patched methods with Abseil's mutex and checked 2,000 concurrent runs against the two serial outcomes.

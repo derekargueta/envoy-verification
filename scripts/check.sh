@@ -99,3 +99,4 @@ check OrcaWeightFallback OrcaUpperMiddleOnly MatchesMedian
 check OrcaUtilization IgnoreOrcaNamedPreference FollowsPreference
 check OrcaOobSessions CountDuplicateOrcaSession GaugeMatches
 check OrcaReportLifecycle KeepExpiredOrcaEpoch MatchesRefresh
+check OrcaReportConcurrency SplitOrcaReportState HasSerialOutcome
