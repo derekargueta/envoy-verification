@@ -90,3 +90,4 @@ check TcpStatsdFlush NestTcpStatsdHostLoop GaugeOrder
 check TcpStatsdSlices SkipLargeTcpStatsdReservation SliceBounds
 check StatsdHistogramUnits TruncateScaledStatsdTimer MatchesUnits
 check StatsdHistogramUnits NarrowTcpStatsdRaw MatchesUnits
+check StatsdTags KeepShadowedStatsdTag Membership
