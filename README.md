@@ -430,3 +430,11 @@ Each ORCA manager keeps at most one session per host object. Adding an already r
 TLC interleaves operations on two managers with two host identities. It checks that the gauge equals the combined registry size and that destroyed managers retain no entries. Counting a duplicate add breaks the gauge invariant. The models assume serialized lifecycle callbacks and abstract connection and timer details.
 
 The pinned source matches upstream. A standalone C++ harness compiled the exact registry and accounting methods and checked 28,561 operation sequences with lightweight session objects. All 35 native out-of-band ORCA tests passed, including the test for a gauge shared by two managers. [Native tests](https://github.com/envoyproxy/envoy/blob/a138a3833ad86bc082689d14d6a6cf9a02369b5f/test/extensions/load_balancing_policies/common/orca_oob_manager_test.cc)
+
+## ORCA report expiry and recovery
+
+A report received after a refresh has expired the host starts a new blackout period. Reports within an active epoch replace the weight and last-update timestamp while preserving the start of the epoch. A refresh checks blackout before expiry, so it can leave an already stale report in place until the blackout boundary. Lean proves these transitions and the inclusive eligibility window for the first report of an epoch. [Upstream timestamp methods](https://github.com/envoyproxy/envoy/blob/fe5a2ca8f1b66cc8a3acaffd10aaa21e9cb3340c/source/extensions/load_balancing_policies/common/orca_weight_manager.h#L91-L116)
+
+TLC explores serialized reports, refreshes, and time advances across 16 pairs of blackout and expiration durations, including zero and cases where expiry precedes the end of blackout. It compares both the reported weight and the epoch timestamp against an age-based reference. The negative case retains an expired epoch and shows a recovered weight escaping its new blackout period. Concurrent atomic accesses are outside this model.
+
+The pinned source matches the current upstream timestamp methods. A standalone C++ harness compiled those methods and checked 262,144 serialized histories against the reference. All 34 native ORCA weight-manager tests passed.

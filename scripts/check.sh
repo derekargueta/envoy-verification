@@ -98,3 +98,4 @@ check FixedTagRegistration AllowBootstrapTagOverride FirstOccurrence
 check OrcaWeightFallback OrcaUpperMiddleOnly MatchesMedian
 check OrcaUtilization IgnoreOrcaNamedPreference FollowsPreference
 check OrcaOobSessions CountDuplicateOrcaSession GaugeMatches
+check OrcaReportLifecycle KeepExpiredOrcaEpoch MatchesRefresh
