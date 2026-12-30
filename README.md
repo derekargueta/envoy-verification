@@ -486,3 +486,11 @@ A load-aware locality worker projects each advisory weight map onto its current 
 Lean proves that reordering preserves projected total weight and that inserting a locality absent from the snapshot inserts a zero-width interval. TLC covers publication, membership changes, and picks across three selection sources. Keeping the index-aligned cache on a same-size membership update violates the live-order invariant.
 
 The pinned implementation matches upstream. A C++ harness compiled the upstream cache refresh and priority sync methods with lightweight host sets. It matched 279,936 histories against an identity-based prefix reference, including missing-priority snapshots, same-size reorders, removals, and empty-delta updates with unchanged membership. All 54 native load-aware locality tests passed.
+
+## Worker locality child membership
+
+Each locality has separate child load balancers for healthy, degraded, and all-host selection. Envoy creates a child when its eligible set first becomes nonempty, reuses it while the set remains nonempty, and destroys it before releasing its priority set when the source empties. Existing children receive the new host list and pointer-identity membership deltas, including updates with empty deltas so they see in-place weight and metadata changes. [Upstream child synchronization](https://github.com/envoyproxy/envoy/blob/b4b9841b98a5390aa6f2e8b62fdc4122645def79/source/extensions/load_balancing_policies/load_aware_locality/load_aware_locality_lb.cc#L479-L538)
+
+Lean proves delta membership, reconstruction, and delivery of an unchanged nonempty list. TLC checks allocation, retained child identity, membership, and update delivery over four refreshes. Skipping empty-delta updates violates the freshness invariant.
+
+The pinned implementation matches upstream. A C++ harness compiled the upstream synchronization method with lightweight child and priority-set stand-ins. It checked 262,144 three-refresh histories, including host order changes, absent eligible slices, attribute refreshes, and child teardown ordering. All 54 native load-aware locality tests passed.
