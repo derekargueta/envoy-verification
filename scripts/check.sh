@@ -95,3 +95,4 @@ check StatsMatcher RejectFastStatsInclusion MatchesCombinedRules
 check StatNameRemoval KeepAdjacentStatNameSpans Canonical
 check DuplicateTagExtraction RememberFailedTagExtractor FirstSuccessful
 check FixedTagRegistration AllowBootstrapTagOverride FirstOccurrence
+check OrcaWeightFallback OrcaUpperMiddleOnly MatchesMedian
