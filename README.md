@@ -446,3 +446,11 @@ Envoy shares a host's ORCA data across worker threads and the main thread. A val
 Lean proves that resetting the epoch before publication starts a new epoch and that resetting after publication differs. TLC explores one report and one refresh, with initial states spanning empty, expired, usable, and blackout cases. It requires the final state and refresh result to agree with one serial order. The split-atomics configuration violates this requirement. The proposed fix protects both operations with the same per-host mutex.
 
 A C++ harness compiled the upstream methods with instrumented atomics and confirmed that an overlapping refresh can discard the fresh report's epoch. It also compiled the patched methods with Abseil's mutex and checked 2,000 concurrent runs against the two serial outcomes.
+
+## Load-aware locality remote probes
+
+When eligible remote hosts exist, the load-aware locality policy can transfer weight from the local locality to reach a configured probe fraction. It allocates each remote locality a share of the transfer proportional to its eligible host count. This also applies after local preference would have assigned all weight to the local locality. The all-overloaded path falls back to host counts. [Upstream weight calculation](https://github.com/envoyproxy/envoy/blob/b4b9841b98a5390aa6f2e8b62fdc4122645def79/source/extensions/load_balancing_policies/load_aware_locality/load_aware_locality_lb.cc#L264-L318)
+
+Lean proves conservation, the remote weight floor, and equal gain per remote host in exact arithmetic. TLC checks nonnegative weights, conservation, the remote floor, proportional gains, and direct-local routing across bounded locality populations and weights. An equal split across remote localities violates the proportional-gain invariant when their eligible host counts differ.
+
+The pinned weight calculation matches upstream. A C++ harness compiled the upstream method and matched 829,440 computations against a rational reference, including stale reports, empty eligible localities, local preference, and the all-overloaded fallback. All 53 native load-aware locality tests passed.
