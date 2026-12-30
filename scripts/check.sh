@@ -91,3 +91,4 @@ check TcpStatsdSlices SkipLargeTcpStatsdReservation SliceBounds
 check StatsdHistogramUnits TruncateScaledStatsdTimer MatchesUnits
 check StatsdHistogramUnits NarrowTcpStatsdRaw MatchesUnits
 check StatsdTags KeepShadowedStatsdTag Membership
+check StatsMatcher RejectFastStatsInclusion MatchesCombinedRules
