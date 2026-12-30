@@ -414,3 +414,11 @@ Envoy uses reported weights after the blackout period and through the expiration
 TLC compares a partition-based selection with independent rank counting for snapshots of four hosts. It rejects using only the upper middle weight when the usable count is even. The models take report weights and timestamps as inputs and abstract concurrent report updates and the utilization-to-weight calculation.
 
 The pinned implementation matches upstream. A standalone C++ harness compiled the exact weight refresh and validity methods and checked 13,122 snapshots against a sorted median, including maximum unsigned weights. All 34 native ORCA weight-manager tests passed on a fresh run. [Native tests](https://github.com/envoyproxy/envoy/blob/a138a3833ad86bc082689d14d6a6cf9a02369b5f/test/extensions/load_balancing_policies/common/orca_weight_manager_test.cc)
+
+## ORCA utilization and report weights
+
+Envoy takes the maximum requested metric from an ORCA report. The runtime preference determines whether that positive result or positive application utilization wins, with CPU utilization as the fallback. Lean proves the preference cases, the output cap, and that raising a nonnegative error penalty cannot raise the exact weight. The weight model multiplies the utilization denominator by QPS before integer division, preserving the rational calculation. [Upstream selection and weight calculation](https://github.com/envoyproxy/envoy/blob/fe5a2ca8f1b66cc8a3acaffd10aaa21e9cb3340c/source/extensions/load_balancing_policies/common/orca_weight_manager.cc#L36-L103) · [Requested metric scan](https://github.com/envoyproxy/envoy/blob/89d485de2bdf741e4c010eccad9539db18e61202/source/common/orca/orca_load_metrics.cc#L45-L95)
+
+TLC checks the preferred signal and verifies the resulting weight against integer quotient bounds. Ignoring the named-metrics preference violates the model. The proofs cover finite, nonnegative inputs under exact arithmetic and abstract floating-point rounding and report parsing.
+
+The pinned calculation matches upstream. A standalone C++ harness compiled the exact metric scan and weight methods and matched 245,760 cases against independent signal and rational weight references, including wildcard and missing metrics. All 38 native ORCA weight and metric tests passed.
