@@ -502,3 +502,11 @@ Envoy can count pending requests together with active requests when picking a le
 Lean proves the saturated sum, positive divisor, and monotonicity of bias-one weighting. TLC checks both flag states and all representable inputs at a reduced counter width. Modular addition violates the saturated-sum invariant.
 
 A C++ harness compiled the upstream and patched methods. It confirmed that the upstream sum wraps at the unsigned boundary and checked 131,072 counts and bias-one weights against a 128-bit reference, including values close to zero and the counter maximum.
+
+## Least-request unweighted selection
+
+In the unweighted path, full scan visits every available host and uses a reservoir tie-break among hosts seen at the current minimum. A new lower count resets the tie counter to one. The N-choices path visits a sampled list and keeps the first host encountered at the minimum count. Both paths compare effective request counts. [Upstream selection loops](https://github.com/envoyproxy/envoy/blob/66f759bb083321b51631ba013822462a462fb602/source/extensions/load_balancing_policies/least_request/least_request_lb.cc#L83-L139)
+
+Lean proves that selecting over a list returns an element with minimum load, independent of how ties are resolved. TLC checks both traversal modes across bounded stable loads and all tie-break outcomes. Keeping the old tie count after discovering a lower load violates the full-scan tie invariant. The model abstracts random draws as inputs and does not measure their distribution.
+
+A C++ harness compiled both upstream loops and matched 524,288 stable-load and random-draw combinations against independent minimum and tie-count references.
