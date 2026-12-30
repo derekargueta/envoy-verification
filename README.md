@@ -454,3 +454,11 @@ When eligible remote hosts exist, the load-aware locality policy can transfer we
 Lean proves conservation, the remote weight floor, and equal gain per remote host in exact arithmetic. TLC checks nonnegative weights, conservation, the remote floor, proportional gains, and direct-local routing across bounded locality populations and weights. An equal split across remote localities violates the proportional-gain invariant when their eligible host counts differ.
 
 The pinned weight calculation matches upstream. A C++ harness compiled the upstream method and matched 829,440 computations against a rational reference, including stale reports, empty eligible localities, local preference, and the all-overloaded fallback. All 53 native load-aware locality tests passed.
+
+## Load-aware locality utilization history
+
+Envoy smooths fresh locality utilization with an exponentially weighted moving average. A locality's first usable sample seeds the average. When all its reports are stale, the policy retains the average for locality comparisons and uses eligible host count for the base routing weight. The history follows locality identity as the topology changes. A removed locality loses its history. [Upstream history update](https://github.com/envoyproxy/envoy/blob/b4b9841b98a5390aa6f2e8b62fdc4122645def79/source/extensions/load_balancing_policies/load_aware_locality/load_aware_locality_lb.cc#L220-L268)
+
+Lean proves the convex bounds in exact arithmetic and the seed, retention, removal, and reorder rules. TLC checks four refreshes over two slots and three available locality identities, using exactly representable half-weighted samples. The positional-history variant violates the identity invariant. The model treats freshness as an input to the history update.
+
+The pinned source matches upstream. A C++ harness compiled the upstream weight computation and checked 703,040 three-refresh histories against an identity-keyed reference. It included reordered, removed, and returning localities, missing and expired reports, five smoothing factors, and localities with zero eligible hosts. All 53 native load-aware locality tests passed.

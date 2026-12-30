@@ -101,3 +101,4 @@ check OrcaOobSessions CountDuplicateOrcaSession GaugeMatches
 check OrcaReportLifecycle KeepExpiredOrcaEpoch MatchesRefresh
 check OrcaReportConcurrency SplitOrcaReportState HasSerialOutcome
 check LocalityRemoteProbe SplitRemoteProbeEqually Proportional
+check LocalityUtilizationHistory RememberLocalityByPosition MatchesIdentity
