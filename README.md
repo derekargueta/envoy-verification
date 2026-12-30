@@ -422,3 +422,11 @@ Envoy takes the maximum requested metric from an ORCA report. The runtime prefer
 TLC checks the preferred signal and verifies the resulting weight against integer quotient bounds. Ignoring the named-metrics preference violates the model. The proofs cover finite, nonnegative inputs under exact arithmetic and abstract floating-point rounding and report parsing.
 
 The pinned calculation matches upstream. A standalone C++ harness compiled the exact metric scan and weight methods and matched 245,760 cases against independent signal and rational weight references, including wildcard and missing metrics. All 38 native ORCA weight and metric tests passed.
+
+## Out-of-band ORCA session accounting
+
+Each ORCA manager keeps at most one session per host object. Adding an already registered host leaves its session intact. Transient failures schedule another connection attempt on the same session. Removing a host, terminating its session, or destroying the manager reduces the shared gauge by the number of registry entries removed. Lean proves duplicate registration is idempotent, reconnect preserves membership, and independent adjustments preserve the sum of the managers' counts. [Upstream session registry and gauge updates](https://github.com/envoyproxy/envoy/blob/0c067a3ab6e826216e7f3c165d8c771f4b283fe5/source/extensions/load_balancing_policies/common/orca_oob_manager.cc#L84-L156)
+
+TLC interleaves operations on two managers with two host identities. It checks that the gauge equals the combined registry size and that destroyed managers retain no entries. Counting a duplicate add breaks the gauge invariant. The models assume serialized lifecycle callbacks and abstract connection and timer details.
+
+The pinned source matches upstream. A standalone C++ harness compiled the exact registry and accounting methods and checked 28,561 operation sequences with lightweight session objects. All 35 native out-of-band ORCA tests passed, including the test for a gauge shared by two managers. [Native tests](https://github.com/envoyproxy/envoy/blob/a138a3833ad86bc082689d14d6a6cf9a02369b5f/test/extensions/load_balancing_policies/common/orca_oob_manager_test.cc)
