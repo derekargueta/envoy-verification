@@ -494,3 +494,11 @@ Each locality has separate child load balancers for healthy, degraded, and all-h
 Lean proves delta membership, reconstruction, and delivery of an unchanged nonempty list. TLC checks allocation, retained child identity, membership, and update delivery over four refreshes. Skipping empty-delta updates violates the freshness invariant.
 
 The pinned implementation matches upstream. A C++ harness compiled the upstream synchronization method with lightweight child and priority-set stand-ins. It checked 262,144 three-refresh histories, including host order changes, absent eligible slices, attribute refreshes, and child teardown ordering. All 54 native load-aware locality tests passed.
+
+## Least-request active and pending counts
+
+Envoy can count pending requests together with active requests when picking a least-request host. Its weighted path already saturates the subsequent increment used in the bias denominator, but the upstream active-plus-pending sum could wrap before reaching that guard. The proposed fix saturates the request sum at the unsigned limit and preserves the active-only path when pending requests are disabled. [Upstream count and weighted calculation](https://github.com/envoyproxy/envoy/blob/66f759bb083321b51631ba013822462a462fb602/source/extensions/load_balancing_policies/least_request/least_request_lb.cc#L6-L47)
+
+Lean proves the saturated sum, positive divisor, and monotonicity of bias-one weighting. TLC checks both flag states and all representable inputs at a reduced counter width. Modular addition violates the saturated-sum invariant.
+
+A C++ harness compiled the upstream and patched methods. It confirmed that the upstream sum wraps at the unsigned boundary and checked 131,072 counts and bias-one weights against a 128-bit reference, including values close to zero and the counter maximum.
