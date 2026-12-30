@@ -478,3 +478,11 @@ The load-balancer base queues one random draw per allowed peek. An actual pick c
 Lean proves the lookahead bound, FIFO replay, and the difference between a dirty rebuild and an idle flush. TLC checks draw accounting under bounded lookahead, picks, and capacity-changing rebuilds. A rebuild that preserves queued draws violates the pending-draw invariant. The model follows draws rather than host predictions, which depend on the live routing snapshot and child load balancer.
 
 A C++ harness compiled the pinned-equivalent upstream draw, cap, and dirty-priority rebuild methods. It matched 1,119,744 operation sequences against a separate draw-history reference. All 26 native base load-balancer tests passed.
+
+## Worker locality snapshot projection
+
+A load-aware locality worker projects each advisory weight map onto its current ordering of locality identities, with a separate prefix table for each selection source. A locality missing from the snapshot contributes zero. Membership updates invalidate the cached projection even when the locality count is unchanged, so the next pick can use the same published snapshot with the new order. [Upstream membership sync](https://github.com/envoyproxy/envoy/blob/b4b9841b98a5390aa6f2e8b62fdc4122645def79/source/extensions/load_balancing_policies/load_aware_locality/load_aware_locality_lb.cc#L557-L598) · [Upstream cache and projection](https://github.com/envoyproxy/envoy/blob/b4b9841b98a5390aa6f2e8b62fdc4122645def79/source/extensions/load_balancing_policies/load_aware_locality/load_aware_locality_lb.cc#L717-L745)
+
+Lean proves that reordering preserves projected total weight and that inserting a locality absent from the snapshot inserts a zero-width interval. TLC covers publication, membership changes, and picks across three selection sources. Keeping the index-aligned cache on a same-size membership update violates the live-order invariant.
+
+The pinned implementation matches upstream. A C++ harness compiled the upstream cache refresh and priority sync methods with lightweight host sets. It matched 279,936 histories against an identity-based prefix reference, including missing-priority snapshots, same-size reorders, removals, and empty-delta updates with unchanged membership. All 54 native load-aware locality tests passed.
