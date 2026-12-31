@@ -556,3 +556,11 @@ Envoy checks whether a resource has capacity and increments usage in separate at
 Lean proves the bound at reservation time, conservation when a reservation becomes active, and the single-worker case. TLC checks all interleavings with three workers and bounded fixed caps. Allowing a check at capacity violates the bound. The model assumes each resource increment follows a successful check and that releases match acquired resources.
 
 The pinned admission methods match upstream. A C++ harness compiled the upstream resource and verified the derived bound in 400 coordinated three-worker runs. Each run let all workers check one remaining slot before any worker incremented.
+
+## Circuit-breaker limit changes
+
+Envoy samples the resource count and runtime limit in its admission check and increments usage separately. Lowering a limit rejects subsequent checks whose sampled count meets or exceeds the new limit. Usage already acquired remains live, and a successful check based on the old limit may still lead to an increment. [Upstream resource-limit methods](https://github.com/envoyproxy/envoy/blob/8873877583e66f8ada8dd6d53e51da0189eae901/source/common/common/basic_resource_impl.h#L25-L46)
+
+Lean proves the comparison rules for a lower limit and conservation when a previously granted admission becomes active. TLC allows count and limit reads in either order. While the limit is zero, live usage plus outstanding checks that sampled a positive limit and outstanding grants stays within the exposure inherited at closure. Permitting a zero-limit check violates that bound.
+
+The pinned resource methods match current upstream. A C++ harness compiled those methods and checked 512 coordinated close, drain, and reopen histories, including two older admissions committing after closure. All five native basic resource-limit tests passed.
