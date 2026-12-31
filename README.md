@@ -510,3 +510,11 @@ In the unweighted path, full scan visits every available host and uses a reservo
 Lean proves that selecting over a list returns an element with minimum load, independent of how ties are resolved. TLC checks both traversal modes across bounded stable loads and all tie-break outcomes. Keeping the old tie count after discovering a lower load violates the full-scan tie invariant. The model abstracts random draws as inputs and does not measure their distribution.
 
 A C++ harness compiled both upstream loops and matched 524,288 stable-load and random-draw combinations against independent minimum and tie-count references.
+
+## Least-request weights at large bias values
+
+The weighted least-request policy divides the configured host weight by a power of the active-request count plus one. If that power overflows, the upstream calculation returns zero. The EDF scheduler requires a positive weight and uses its reciprocal as an interval. The proposed fix floors the final effective weight after slow start so the reciprocal stays finite and leaves room for deadline accumulation. [Upstream weight calculation](https://github.com/envoyproxy/envoy/blob/66f759bb083321b51631ba013822462a462fb602/source/extensions/load_balancing_policies/least_request/least_request_lb.cc#L14-L53) · [EDF interval calculation](https://github.com/envoyproxy/envoy/blob/66f759bb083321b51631ba013822462a462fb602/source/common/upstream/edf_scheduler.h#L58-L65)
+
+Lean proves that the floor preserves higher weights and monotonicity, bounds the reciprocal, and leaves exponent headroom over a 64-bit insertion budget. TLC checks a reduced-precision model of weighting and slow start. Returning a rounded-zero weight violates positivity.
+
+A C++ harness compiled the upstream and patched calculations. It exercised 10,400 cases, corrected 5,264 zero weights, and checked that the patched intervals and accumulated interval budgets were finite. The harness supplied slow-start factors directly.
