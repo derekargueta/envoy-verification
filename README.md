@@ -540,3 +540,11 @@ Envoy can calculate the retry budget from in-flight requests or a recent-request
 Lean proves conservation across request recording, rotation, and expiry. It also proves the minimum and monotonicity of the budget in exact arithmetic. TLC checks interleavings of the split request and expiry updates with one timer callback at a time. Skipping empty slots violates the rolling-window invariant.
 
 The pinned recording and expiry methods match upstream. A C++ harness checked 131,072 operations against a timestamp-based reference using the ten production slots, and checked selection of the in-flight, recent-window, and fixed-budget modes. The native resource-manager test target passed.
+
+## Retry-budget percentage rounding
+
+Envoy's upstream calculation divides the percentage by 100 before multiplying by the request count. Rounding the intermediate ratio can put an integral result below its boundary, so truncating 29 percent of 100 requests can produce 28 retries. The proposed calculation multiplies first and constrains the result before converting it to an unsigned retry limit. [Upstream budget calculation](https://github.com/envoyproxy/envoy/blob/5c9134cb42dcf8296e4bfa0d37911f32ab12df74/source/common/upstream/resource_manager_impl.h#L183-L212)
+
+Lean proves exact whole-hundred boundaries and the lower and upper clamps. TLC uses a reduced fixed-point example to check the effect of early quantization. The model captures the order of operations and does not model all binary64 rounding.
+
+A C++ harness compiled the upstream and proposed methods and compared them against exact rational arithmetic for every quarter-point percentage from zero to 100 and every request count from zero to 4,096. Across 1,642,897 cases, the proposed calculation matched every reference result and corrected 468 early-rounding errors. It also passed the maximum-count and nonnumeric runtime-value checks with floating-point conversion sanitization enabled.
