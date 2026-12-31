@@ -518,3 +518,9 @@ The weighted least-request policy divides the configured host weight by a power 
 Lean proves that the floor preserves higher weights and monotonicity, bounds the reciprocal, and leaves exponent headroom over a 64-bit insertion budget. TLC checks a reduced-precision model of weighting and slow start. Returning a rounded-zero weight violates positivity.
 
 A C++ harness compiled the upstream and patched calculations. It exercised 10,400 cases, corrected 5,264 zero weights, and checked that the patched intervals and accumulated interval budgets were finite. The harness supplied slow-start factors directly.
+
+## Slow-start weight ramp
+
+The EDF load balancer applies slow start to a healthy host with a known health-check timestamp while it is inside the configured window. It uses at least one millisecond of elapsed time, shapes the resulting fraction using the aggression parameter, and respects the configured minimum weight. The full weight applies at the window boundary and to hosts outside the slow-start gate. [Upstream slow-start calculation](https://github.com/envoyproxy/envoy/blob/8a5f4513bf27209017ae182df50b3dc460ecf165/source/extensions/load_balancing_policies/common/load_balancer_impl.cc#L1173-L1209)
+
+Lean proves the bounds and monotonicity of the ramp given a bounded, monotone shaped factor. TLC checks the boundary and floor with exact linear and quadratic curves. Ignoring the configured minimum violates the floor invariant. A C++ harness compared 302,400 calls to the pinned-equivalent upstream methods with an independent time-ramp calculation, covering absent timestamps, health states, aggression, and elapsed-time boundaries. All 53 native least-request tests passed, including its slow-start tests.
