@@ -548,3 +548,11 @@ Envoy's upstream calculation divides the percentage by 100 before multiplying by
 Lean proves exact whole-hundred boundaries and the lower and upper clamps. TLC uses a reduced fixed-point example to check the effect of early quantization. The model captures the order of operations and does not model all binary64 rounding.
 
 A C++ harness compiled the upstream and proposed methods and compared them against exact rational arithmetic for every quarter-point percentage from zero to 100 and every request count from zero to 4,096. Across 1,642,897 cases, the proposed calculation matched every reference result and corrected 468 early-rounding errors. It also passed the maximum-count and nonnumeric runtime-value checks with floating-point conversion sanitization enabled.
+
+## Circuit-breaker concurrent admission
+
+Envoy checks whether a resource has capacity and increments usage in separate atomic operations. Several workers can pass the check before any increments. For a fixed cap and at most one outstanding positive check per worker, the combined number of active and reserved resources is bounded by the cap plus the worker count minus one. [Upstream resource methods](https://github.com/envoyproxy/envoy/blob/5c9134cb42dcf8296e4bfa0d37911f32ab12df74/source/common/common/basic_resource_impl.h#L25-L37)
+
+Lean proves the bound at reservation time, conservation when a reservation becomes active, and the single-worker case. TLC checks all interleavings with three workers and bounded fixed caps. Allowing a check at capacity violates the bound. The model assumes each resource increment follows a successful check and that releases match acquired resources.
+
+The pinned admission methods match upstream. A C++ harness compiled the upstream resource and verified the derived bound in 400 coordinated three-worker runs. Each run let all workers check one remaining slot before any worker incremented.
