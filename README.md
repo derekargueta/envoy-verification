@@ -532,3 +532,11 @@ Envoy tracks the latest observed, still-relevant health timestamp across hosts. 
 Current upstream also marks EDF schedules built during slow start for a later refresh. When the runtime guard is enabled, the first pick or peek after expiry clears the mark, rebuilds the schedules, and discards queued random draws from the old schedules. Lean proves that the guarded refresh is one-shot without a new mark. TLC checks that picks and peeks cannot carry old draws into the new generation. The expiry rebuild is newer than the pinned checkout. [Upstream rebuild and pick entry points](https://github.com/envoyproxy/envoy/blob/8a5f4513bf27209017ae182df50b3dc460ecf165/source/extensions/load_balancing_policies/common/load_balancer_impl.cc#L1106-L1180)
 
 A standalone C++ harness compiled the upstream tracker, expiry check, and guarded rebuild methods against lightweight clock and scheduler stand-ins. It checked 400,000 histories, including 67 expiry rebuilds. The pinned tracker matches the upstream tracker. All 53 native least-request tests on the pinned implementation passed, including its active health-check slow-start cases.
+
+## Retry-budget request window
+
+Envoy can calculate the retry budget from in-flight requests or a recent-request window. The recent-request counter includes requests whose second atomic update is still pending, the current slot, closed slots, and a slot waiting to be subtracted during expiry. Empty timer slots advance the window just like nonempty slots. [Upstream retry budget](https://github.com/envoyproxy/envoy/blob/8873877583e66f8ada8dd6d53e51da0189eae901/source/common/upstream/resource_manager_impl.h#L176-L247)
+
+Lean proves conservation across request recording, rotation, and expiry. It also proves the minimum and monotonicity of the budget in exact arithmetic. TLC checks interleavings of the split request and expiry updates with one timer callback at a time. Skipping empty slots violates the rolling-window invariant.
+
+The pinned recording and expiry methods match upstream. A C++ harness checked 131,072 operations against a timestamp-based reference using the ten production slots, and checked selection of the in-flight, recent-window, and fixed-budget modes. The native resource-manager test target passed.
