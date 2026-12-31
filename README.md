@@ -564,3 +564,11 @@ Envoy samples the resource count and runtime limit in its admission check and in
 Lean proves the comparison rules for a lower limit and conservation when a previously granted admission becomes active. TLC allows count and limit reads in either order. While the limit is zero, live usage plus outstanding checks that sampled a positive limit and outstanding grants stays within the exposure inherited at closure. Permitting a zero-limit check violates that bound.
 
 The pinned resource methods match current upstream. A C++ harness compiled those methods and checked 512 coordinated close, drain, and reopen histories, including two older admissions committing after closure. All five native basic resource-limit tests passed.
+
+## Resource guard ownership
+
+Envoy's resource guard increments a resource at construction and decrements it at destruction. Copying the underlying guard previously created a second destructor without a second increment. The proposed change deletes copying and leaves ownership transfer to the existing `unique_ptr`. [Upstream resource guard](https://github.com/envoyproxy/envoy/blob/5c9134cb42dcf8296e4bfa0d37911f32ab12df74/envoy/upstream/resource_manager.h#L20-L32)
+
+Lean proves that moving ownership preserves the source charge and releases any destination charge. TLC checks construction, release, and transfer for two ownership slots and two resources. Copying the guard violates the count invariant.
+
+A C++ harness compiled both guard definitions. It confirmed the extra decrement when copying the upstream guard and checked 262,144 ownership histories with the proposed guard. The Envoy call sites inspected hold the guard through a unique pointer.
